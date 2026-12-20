@@ -1,0 +1,24 @@
+{
+  "name": "projek_tokofashion",
+  "version": "1.0.0",
+  "description": "Landing page e-commerce fashion RakesaStudio menggunakan HTML5, Tailwind CSS v4, dan Vanilla JavaScript.",
+  "main": "index.js",
+  "scripts": {
+    "build": "tailwindcss -i ./src/input.css -o ./dist/output.css --minify",
+    "dev": "tailwindcss -i ./src/input.css -o ./dist/output.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rakesa17/projek_tokofashion.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Rakesa17/projek_tokofashion/issues"
+  },
+  "homepage": "https://github.com/Rakesa17/projek_tokofashion#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
