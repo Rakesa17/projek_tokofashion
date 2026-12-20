@@ -16,8 +16,9 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -27,6 +28,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
+  }
+
+  #cart-items-list {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
   }
 
   h1,
@@ -150,6 +156,31 @@
 
 .nav-glass-bubble.no-transition {
   transition: none !important;
+}
+
+/* Subtle iOS-style glass scroll progress hairline inside navbar */
+.scroll-progress-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    rgba(140, 115, 91, 0.25) 0%,
+    rgba(154, 91, 55, 0.72) 60%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  opacity: 0.85;
+  pointer-events: none;
+  will-change: transform;
+}
+
+[data-parallax="hero"] {
+  will-change: transform;
 }
 
 .liquid-glass-card {

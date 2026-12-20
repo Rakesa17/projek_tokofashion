@@ -242,7 +242,8 @@
         event.preventDefault();
         const produkSection = document.getElementById('produk');
         if (produkSection) {
-          produkSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const navOffset = navbarGlass ? navbarGlass.getBoundingClientRect().height + 24 : 88;
+          smoothScrollTo(produkSection.getBoundingClientRect().top + window.scrollY - navOffset);
         }
       }
     });
@@ -564,9 +565,222 @@
     }
   });
 
+  // ===== iOS Apple-Style Smooth Scroll Engine =====
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scrollProgressBar = document.getElementById('scroll-progress-bar');
+  const heroParallaxEl = document.querySelector('[data-parallax="hero"]');
+
+  const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
+  const clamp = (val, min, max) => Math.min(Math.max(val, min), max);
+  const getMaxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+  let anchorRafId = null;
+  let wheelRafId = null;
+  let wheelTargetY = window.scrollY;
+  let wheelCurrentY = window.scrollY;
+  let isWheelAnimating = false;
+
+  const stopCustomScroll = () => {
+    if (anchorRafId) {
+      cancelAnimationFrame(anchorRafId);
+      anchorRafId = null;
+    }
+    if (wheelRafId) {
+      cancelAnimationFrame(wheelRafId);
+      wheelRafId = null;
+    }
+    isWheelAnimating = false;
+    wheelTargetY = window.scrollY;
+    wheelCurrentY = window.scrollY;
+  };
+
+  const smoothScrollTo = (rawTargetY) => {
+    const targetY = clamp(rawTargetY, 0, getMaxScroll());
+    if (prefersReducedMotion) {
+      window.scrollTo(0, targetY);
+      return;
+    }
+
+    stopCustomScroll();
+    const startY = window.scrollY;
+    const distance = targetY - startY;
+    if (Math.abs(distance) < 2) return;
+
+    // Distance-scaled Apple-like duration (snappy yet silky)
+    const duration = clamp(480 + Math.abs(distance) * 0.28, 560, 1020);
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = clamp(elapsed / duration, 0, 1);
+      const eased = easeOutQuint(progress);
+      window.scrollTo(0, startY + distance * eased);
+
+      if (progress < 1) {
+        anchorRafId = requestAnimationFrame(step);
+      } else {
+        anchorRafId = null;
+        wheelTargetY = window.scrollY;
+        wheelCurrentY = window.scrollY;
+      }
+    };
+
+    anchorRafId = requestAnimationFrame(step);
+  };
+
+  // Smooth anchor link navigation with sticky navbar offset
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener('click', (event) => {
+      const href = anchor.getAttribute('href');
+      if (!href || href === '#') return;
+      const target = document.getElementById(href.slice(1));
+      if (!target) return;
+
+      event.preventDefault();
+      if (href === '#beranda') {
+        smoothScrollTo(0);
+      } else {
+        const navOffset = navbarGlass ? navbarGlass.getBoundingClientRect().height + 24 : 88;
+        const targetTop = target.getBoundingClientRect().top + window.scrollY - navOffset;
+        smoothScrollTo(targetTop);
+      }
+      if (history.replaceState) {
+        history.replaceState(null, '', href);
+      }
+    });
+  });
+
+  // Gentle inertia damping for discrete mouse-wheel ticks (keeps macOS trackpad & touch native)
+  const isInsideScrollable = (target) => {
+    let el = target;
+    while (el && el !== document.body) {
+      if (el instanceof HTMLElement) {
+        const style = getComputedStyle(el);
+        const canScrollY = /(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight;
+        if (canScrollY) return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
+  if (!prefersReducedMotion) {
+    const startWheelLoop = () => {
+      if (wheelRafId) return;
+      isWheelAnimating = true;
+
+      const tick = () => {
+        const diff = wheelTargetY - wheelCurrentY;
+        if (Math.abs(diff) < 0.4) {
+          window.scrollTo(0, wheelTargetY);
+          wheelCurrentY = wheelTargetY;
+          wheelRafId = null;
+          isWheelAnimating = false;
+          return;
+        }
+        wheelCurrentY += diff * 0.12;
+        window.scrollTo(0, wheelCurrentY);
+        wheelRafId = requestAnimationFrame(tick);
+      };
+
+      wheelRafId = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('wheel', (event) => {
+      // Cancel any running anchor transition when user manually scrolls
+      if (anchorRafId) {
+        cancelAnimationFrame(anchorRafId);
+        anchorRafId = null;
+      }
+      if (event.ctrlKey || document.body.classList.contains('overflow-hidden')) return;
+      if (isInsideScrollable(event.target)) return;
+
+      // Only smooth discrete mouse-wheel steps; leave native Apple trackpad micro-deltas untouched
+      const isMouseWheel = event.deltaMode === 1 || (event.deltaMode === 0 && event.deltaX === 0 && Math.abs(event.deltaY) >= 48 && Number.isInteger(event.deltaY));
+      if (!isMouseWheel) {
+        if (isWheelAnimating) {
+          cancelAnimationFrame(wheelRafId);
+          wheelRafId = null;
+          isWheelAnimating = false;
+        }
+        wheelTargetY = window.scrollY;
+        wheelCurrentY = window.scrollY;
+        return;
+      }
+
+      event.preventDefault();
+      if (!isWheelAnimating) {
+        wheelCurrentY = window.scrollY;
+        wheelTargetY = window.scrollY;
+      }
+      const deltaPx = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
+      wheelTargetY = clamp(wheelTargetY + deltaPx * 1.15, 0, getMaxScroll());
+      startWheelLoop();
+    }, { passive: false });
+
+    window.addEventListener('touchstart', stopCustomScroll, { passive: true });
+    window.addEventListener('mousedown', (event) => {
+      if (event.target === document.documentElement || event.target === document.body) {
+        stopCustomScroll();
+      }
+    }, { passive: true });
+    window.addEventListener('keydown', (event) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+        if (anchorRafId || isWheelAnimating) stopCustomScroll();
+      }
+    }, { passive: true });
+  }
+
+  // Smooth Scroll Progress Hairline & Subtle Hero Parallax (rAF synced)
+  let effectsRafPending = false;
+  let currentProgress = 0;
+  let currentParallax = 0;
+
+  const updateScrollEffects = () => {
+    const maxScroll = getMaxScroll();
+    const targetProgress = maxScroll > 0 ? clamp(window.scrollY / maxScroll, 0, 1) : 0;
+    const targetParallax = !prefersReducedMotion && window.scrollY < window.innerHeight * 1.2
+      ? clamp(window.scrollY * 0.045, 0, 34)
+      : 0;
+
+    currentProgress += (targetProgress - currentProgress) * 0.24;
+    currentParallax += (targetParallax - currentParallax) * 0.18;
+
+    if (scrollProgressBar) {
+      scrollProgressBar.style.transform = `scaleX(${currentProgress.toFixed(4)})`;
+    }
+    if (heroParallaxEl && !prefersReducedMotion && window.innerWidth >= 1024) {
+      heroParallaxEl.style.transform = `translate3d(0, ${currentParallax.toFixed(2)}px, 0)`;
+    } else if (heroParallaxEl) {
+      heroParallaxEl.style.transform = '';
+    }
+
+    const stillMoving =
+      Math.abs(targetProgress - currentProgress) > 0.0005 ||
+      Math.abs(targetParallax - currentParallax) > 0.08;
+
+    if (stillMoving) {
+      requestAnimationFrame(updateScrollEffects);
+    } else {
+      if (scrollProgressBar) {
+        scrollProgressBar.style.transform = `scaleX(${targetProgress.toFixed(4)})`;
+      }
+      effectsRafPending = false;
+    }
+  };
+
+  const scheduleScrollEffects = () => {
+    if (effectsRafPending) return;
+    effectsRafPending = true;
+    requestAnimationFrame(updateScrollEffects);
+  };
+
+  window.addEventListener('scroll', scheduleScrollEffects, { passive: true });
+  window.addEventListener('resize', scheduleScrollEffects, { passive: true });
+  scheduleScrollEffects();
+
   // ===== Smooth Scroll Reveal =====
   const revealElements = document.querySelectorAll('[data-reveal]');
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (prefersReducedMotion || !('IntersectionObserver' in window)) {
     revealElements.forEach((el) => el.classList.add('is-visible'));
