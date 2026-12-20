@@ -31,22 +31,26 @@ projek_tokofashion/
 └── README.md
 ```
 
-## Daftar Aset Gambar yang Dibutuhkan
+## Status Aset Gambar (`assets/images/`)
 
-Saat ini folder `assets/images/` masih kosong. Anda dapat langsung menambahkan file foto berikut dengan rasio yang disarankan **4:5** (portrait, misalnya `800×1000 px` atau `960×1200 px`). Begitu file diletakkan di folder tersebut, gambar akan otomatis menggantikan *placeholder* tanpa perlu mengubah kode HTML:
+Sebagian slot sudah terisi dengan foto bebas royalti terverifikasi (Creative Commons via Wikimedia Commons &amp; Openverse/Flickr), dan slot lainnya tetap memakai *fallback* gradasi/SVG rapi agar tidak ada gambar tidak relevan atau *broken image*:
 
-- `assets/images/hero.jpg` — Foto utama editorial / lookbook hero
+### Sudah Terisi &amp; Terverifikasi
+- `assets/images/hero.jpg` — Busana tunik &amp; celana krem minimalis editorial (`960×1440`)
+- `assets/images/category-2.jpg` — Blazer cokelat *double-breasted* (`681×1024`)
+- `assets/images/product-1.jpg` — Detail tekstur kain kemeja linen warna *oyster* (`768×1024`)
+- `assets/images/product-2.jpg` — Setelan blazer linen cokelat *mocha* (`683×1024`)
+- `assets/images/product-7.jpg` — Tumpukan celana chino warna *charcoal*, *sand*, dan *earth tone* (`960×640`)
+
+### Masih Menggunakan Fallback (Siap Diisi Manual)
+Letakkan file berikut di `assets/images/` (disarankan rasio **4:5**, misalnya `800×1000 px`). Gambar akan otomatis menggantikan *placeholder* tanpa perlu mengubah HTML:
 - `assets/images/category-1.jpg` — Foto kategori **Atasan**
-- `assets/images/category-2.jpg` — Foto kategori **Outer**
 - `assets/images/category-3.jpg` — Foto kategori **Celana**
 - `assets/images/category-4.jpg` — Foto kategori **Aksesori**
-- `assets/images/product-1.jpg` — Kemeja Linen Relaxed
-- `assets/images/product-2.jpg` — Blazer Oversized Mocha
 - `assets/images/product-3.jpg` — Celana Kulot High Waist
 - `assets/images/product-4.jpg` — Tote Bag Kanvas Minimal
 - `assets/images/product-5.jpg` — Kaos Rib Knit Sand
 - `assets/images/product-6.jpg` — Cardigan Rajut Soft Cream
-- `assets/images/product-7.jpg` — Chino Ankle Charcoal
 - `assets/images/product-8.jpg` — Scarf Voile Terracotta
 
 ## Cara Menjalankan Build

@@ -10,20 +10,130 @@
       maximumFractionDigits: 0,
     }).format(amount);
 
-  // ===== Header Scroll State =====
-  const navbar = document.getElementById('navbar');
+  // ===== Header Scroll State (Liquid Glass) =====
+  const navbarGlass = document.querySelector('#navbar .liquid-glass-nav');
   const updateNavbarState = () => {
-    if (!navbar) return;
-    if (window.scrollY > 16) {
-      navbar.classList.add('shadow-sm', 'bg-alabaster/95');
-      navbar.classList.remove('bg-alabaster/80');
-    } else {
-      navbar.classList.remove('shadow-sm', 'bg-alabaster/95');
-      navbar.classList.add('bg-alabaster/80');
-    }
+    if (!navbarGlass) return;
+    navbarGlass.classList.toggle('is-scrolled', window.scrollY > 18);
   };
   window.addEventListener('scroll', updateNavbarState, { passive: true });
   updateNavbarState();
+
+  // ===== iPhone Camera-style Sliding Liquid Glass Nav Bubble =====
+  const desktopNav = document.getElementById('desktop-nav');
+  const navBubble = document.getElementById('nav-glass-bubble');
+  const navLinks = Array.from(document.querySelectorAll('[data-nav-link]'));
+  let activeNavLink = navLinks[0] || null;
+  let slideTimer = null;
+
+  const setActiveNavVisual = (targetLink) => {
+    navLinks.forEach((link) => {
+      const isCurrent = link === targetLink;
+      link.classList.toggle('text-ink', isCurrent);
+      link.classList.toggle('font-semibold', isCurrent);
+      link.classList.toggle('text-ink/65', !isCurrent);
+      link.classList.toggle('font-medium', !isCurrent);
+    });
+  };
+
+  const moveBubbleTo = (targetLink, immediate = false) => {
+    if (!desktopNav || !navBubble || !targetLink) return;
+    const navRect = desktopNav.getBoundingClientRect();
+    const linkRect = targetLink.getBoundingClientRect();
+    if (linkRect.width === 0) return;
+
+    const offsetX = linkRect.left - navRect.left - 1;
+    if (immediate) {
+      navBubble.classList.add('no-transition');
+    } else {
+      navBubble.classList.remove('no-transition');
+      navBubble.classList.add('is-sliding');
+      clearTimeout(slideTimer);
+      slideTimer = setTimeout(() => {
+        navBubble.classList.remove('is-sliding');
+        navBubble.style.transform = `translate3d(${offsetX}px, 0, 0) scaleX(1) scaleY(1)`;
+      }, 240);
+    }
+
+    navBubble.style.width = `${linkRect.width}px`;
+    navBubble.style.transform = immediate
+      ? `translate3d(${offsetX}px, 0, 0) scaleX(1) scaleY(1)`
+      : `translate3d(${offsetX}px, 0, 0) scaleX(1.05) scaleY(0.96)`;
+    navBubble.style.opacity = '1';
+
+    if (immediate) {
+      void navBubble.offsetWidth;
+      navBubble.classList.remove('no-transition');
+    }
+  };
+
+  if (desktopNav && navBubble && navLinks.length > 0) {
+    // Initialize position once layout & fonts are ready
+    requestAnimationFrame(() => moveBubbleTo(activeNavLink, true));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => moveBubbleTo(activeNavLink, true));
+    }
+
+    navLinks.forEach((link) => {
+      link.addEventListener('mouseenter', () => {
+        setActiveNavVisual(link);
+        moveBubbleTo(link);
+      });
+      link.addEventListener('focus', () => {
+        setActiveNavVisual(link);
+        moveBubbleTo(link);
+      });
+      link.addEventListener('click', () => {
+        activeNavLink = link;
+        setActiveNavVisual(activeNavLink);
+        moveBubbleTo(activeNavLink);
+      });
+    });
+
+    desktopNav.addEventListener('mouseleave', () => {
+      setActiveNavVisual(activeNavLink);
+      moveBubbleTo(activeNavLink);
+    });
+
+    window.addEventListener('resize', () => {
+      moveBubbleTo(activeNavLink, true);
+    }, { passive: true });
+
+    // Scroll-spy to glide the bubble automatically as the user scrolls
+    const sectionIds = navLinks.map((l) => l.dataset.navLink).filter(Boolean);
+    const sections = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    if (sections.length > 0) {
+      const updateActiveOnScroll = () => {
+        const scrollMarker = window.scrollY + window.innerHeight * 0.3;
+        const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60;
+
+        let currentId = sections[0].id;
+        if (nearBottom) {
+          currentId = sections[sections.length - 1].id;
+        } else {
+          sections.forEach((section) => {
+            if (section.offsetTop <= scrollMarker) {
+              currentId = section.id;
+            }
+          });
+        }
+
+        const nextLink = navLinks.find((l) => l.dataset.navLink === currentId);
+        if (nextLink && nextLink !== activeNavLink) {
+          activeNavLink = nextLink;
+          if (!desktopNav.matches(':hover')) {
+            setActiveNavVisual(activeNavLink);
+            moveBubbleTo(activeNavLink);
+          }
+        }
+      };
+
+      window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
+    }
+  }
 
   // ===== Mobile Navigation Menu =====
   const mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -80,7 +190,12 @@
       const isVisible = matchesCategory && matchesQuery;
 
       card.classList.toggle('hidden', !isVisible);
-      if (isVisible) visibleCount += 1;
+      if (isVisible) {
+        visibleCount += 1;
+        if (activeCategory !== 'semua' || query) {
+          card.classList.add('is-visible');
+        }
+      }
     });
 
     if (emptyProductsState) {
@@ -96,10 +211,10 @@
       btn.setAttribute('aria-pressed', String(isActive));
       btn.classList.toggle('bg-ink', isActive);
       btn.classList.toggle('text-alabaster', isActive);
+      btn.classList.toggle('border', isActive);
       btn.classList.toggle('border-ink', isActive);
-      btn.classList.toggle('bg-transparent', !isActive);
-      btn.classList.toggle('text-ink/75', !isActive);
-      btn.classList.toggle('border-ink/15', !isActive);
+      btn.classList.toggle('liquid-pill', !isActive);
+      btn.classList.toggle('text-ink/80', !isActive);
     });
   };
 
@@ -178,14 +293,14 @@
     if (toastTitleEl) toastTitleEl.textContent = title;
     toastMessageEl.textContent = message;
 
-    toastEl.classList.remove('translate-y-4', 'opacity-0', 'pointer-events-none');
-    toastEl.classList.add('translate-y-0', 'opacity-100');
+    toastEl.classList.remove('translate-y-6', 'scale-95', 'opacity-0', 'pointer-events-none');
+    toastEl.classList.add('translate-y-0', 'scale-100', 'opacity-100');
 
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
-      toastEl.classList.add('translate-y-4', 'opacity-0', 'pointer-events-none');
-      toastEl.classList.remove('translate-y-0', 'opacity-100');
-    }, 3000);
+      toastEl.classList.add('translate-y-6', 'scale-95', 'opacity-0', 'pointer-events-none');
+      toastEl.classList.remove('translate-y-0', 'scale-100', 'opacity-100');
+    }, 3200);
   };
 
   // ===== Shopping Cart State & Drawer =====
@@ -301,7 +416,8 @@
 
   const setCartDrawerOpen = (isOpen) => {
     if (!cartDrawer || !cartBackdrop) return;
-    cartDrawer.classList.toggle('translate-x-full', !isOpen);
+    cartDrawer.classList.toggle('translate-x-[calc(100%+1rem)]', !isOpen);
+    cartDrawer.classList.toggle('translate-x-0', isOpen);
     cartBackdrop.classList.toggle('opacity-0', !isOpen);
     cartBackdrop.classList.toggle('pointer-events-none', !isOpen);
     cartDrawer.setAttribute('aria-hidden', String(!isOpen));
@@ -447,6 +563,41 @@
       img.addEventListener('error', handleError, { once: true });
     }
   });
+
+  // ===== Smooth Scroll Reveal =====
+  const revealElements = document.querySelectorAll('[data-reveal]');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+    revealElements.forEach((el) => el.classList.add('is-visible'));
+  } else {
+    const revealObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    revealElements.forEach((el) => revealObserver.observe(el));
+  }
+
+  // ===== Subtle Liquid Glass Specular Sheen on Hover =====
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !prefersReducedMotion) {
+    document.querySelectorAll('.liquid-glass-sheen').forEach((card) => {
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 100;
+        const y = ((event.clientY - rect.top) / rect.height) * 100;
+        card.style.setProperty('--mx', `${x.toFixed(1)}%`);
+        card.style.setProperty('--my', `${y.toFixed(1)}%`);
+      });
+    });
+  }
 
   // ===== Global Escape Key Handler =====
   document.addEventListener('keydown', (event) => {
